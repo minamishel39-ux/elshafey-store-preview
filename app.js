@@ -12,7 +12,8 @@
     cc.textContent=n; cc.style.display=n?'grid':'none';
     if(pop&&n){ cc.animate([{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'}); }
   }
-  function add(id,q){ var c=cart(); c[id]=(c[id]||0)+(q||1); save(c); }
+  function add(id,q){ var c=cart(); c[id]=(c[id]||0)+(q||1); save(c);
+    var p=byId(id); if(p) toast('اتضاف للسلة — '+p.name); }
   function setQ(id,q){ var c=cart(); if(q<=0) delete c[id]; else c[id]=q; save(c); }
 
   var io=null;
@@ -23,12 +24,26 @@
     io=new IntersectionObserver(function(en){
       en.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
     },{rootMargin:'0px 0px -8% 0px',threshold:.06});
-    els.forEach(function(e,i){ e.style.transitionDelay=(Math.min(i,8)*45)+'ms'; io.observe(e); });
+    els.forEach(function(e,i){ if(!e.style.getPropertyValue('--i')) e.style.setProperty('--i',String(i%4)); io.observe(e); });
   }
 
   function card(p,i){
-    return '<article class="pcard reveal">'+
-      '<a href="#/p/'+p.id+'" class="thumb">'+(p.badge?'<span class="badge">'+p.badge+'</span>':'')+'<img src="'+p.img+'" alt="'+p.name+'" loading="lazy"></a>'+
+    return '<article class="pcard reveal" style="--i:'+((i||0)%4)+'">'+
+      '<div class="thumb">'+
+        '<div class="fwrap">'+
+          '<a class="ffront" href="#/p/'+p.id+'">'+(p.badge?'<span class="badge">'+p.badge+'</span>':'')+'<img src="'+p.img+'" alt="'+p.name+'" loading="lazy"></a>'+
+          '<div class="fback">'+
+            '<div><span class="fcat">'+catName(p.cat)+(p.by?' · '+p.by:'')+'</span>'+
+            '<h5>'+p.name+'</h5>'+
+            '<p>'+p.desc+'</p></div>'+
+            '<div><div class="fprice">'+money(p.price)+' ج.م</div>'+
+            '<div class="fbtns"><button class="btn" onclick="window.__add(\''+p.id+'\',event)">أضف للسلة</button>'+
+            '<a class="btn line" href="#/p/'+p.id+'">التفاصيل</a></div></div>'+
+          '</div>'+
+        '</div>'+
+        '<button class="flipbtn" onclick="window.__flip(event,this)" aria-label="تفاصيل سريعة">'+
+        '<svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 13.6-3.3L20 8"/><path d="M20 4v4h-4"/><path d="M20 15a8 8 0 0 1-13.6 3.3L4 16"/><path d="M4 20v-4h4"/></svg></button>'+
+      '</div>'+
       '<div class="pinfo"><span class="cat">'+catName(p.cat)+'</span>'+
       '<a href="#/p/'+p.id+'"><h4>'+p.name+'</h4></a>'+
       '<div class="price">'+money(p.price)+' <small>ج.م</small></div>'+
@@ -164,6 +179,31 @@
   window.__setQ=function(id,q){ setQ(id,q); render(); };
   window.__search=function(v){ clearTimeout(window._st); window._st=setTimeout(function(){ var q=(v||'').trim(); location.hash = q ? ('#/c/all?q='+encodeURIComponent(q)) : '#/c/all'; },250); };
   window.__pay=function(){ alert('مرحلة التصميم — الدفع هيتفتح في المرحلة الجاية'); };
+
+  var toastEl=null,tt=null;
+  function toast(msg){
+    if(!toastEl){ toastEl=document.createElement('div'); toastEl.className='toast'; document.body.appendChild(toastEl); }
+    toastEl.innerHTML='<b>✓</b><span>'+msg+'</span>';
+    toastEl.classList.add('on'); clearTimeout(tt);
+    tt=setTimeout(function(){ toastEl.classList.remove('on'); },2000);
+  }
+  window.__flip=function(ev,btn){ if(ev){ev.preventDefault();ev.stopPropagation();} var t=btn.parentNode; if(t) t.classList.toggle('on'); };
+
+  var sp=document.createElement('div'); sp.id='sp'; document.body.appendChild(sp);
+  window.addEventListener('scroll',function(){
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    sp.style.width=(h>0?(window.scrollY/h*100):0)+'%';
+    var hd=document.querySelector('header.hd');
+    if(hd) hd.classList.toggle('scrolled',window.scrollY>10);
+  },{passive:true});
+
+  document.addEventListener('pointerdown',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('.btn'):null; if(!b) return;
+    var r=b.getBoundingClientRect(), sz=Math.max(r.width,r.height), el=document.createElement('span');
+    el.className='rip'; el.style.width=el.style.height=sz+'px';
+    el.style.left=(e.clientX-r.left-sz/2)+'px'; el.style.top=(e.clientY-r.top-sz/2)+'px';
+    b.appendChild(el); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },640);
+  },{passive:true});
 
   var first=true;
   function render(){
