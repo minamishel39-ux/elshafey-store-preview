@@ -70,7 +70,7 @@
       '<div class="actions"><div class="qty"><button onclick="window.__q(-1)">−</button><span id="q">1</span><button onclick="window.__q(1)">+</button></div>'+
       '<button class="btn" onclick="window.__addQ(\''+p.id+'\')">أضف للسلة</button></div>'+
       '<div class="acc"><details open><summary>الوصف</summary><p>'+p.desc+'</p></details>'+
-      '<details><summary>الشحن</summary><p>توصيل 2–4 أيام عمل لكل محافظات مصر. الشحن 45 ج.م، ومجاني للطلبات فوق 500 ج.م.</p></details>'+
+      '<details><summary>الشحن</summary><p>توصيل 2–4 أيام عمل لكل محافظات مصر. الشحن حسب المحافظة، ومجاني للطلبات فوق 500 ج.م.</p></details>'+
       '<details><summary>الاسترجاع</summary><p>استرجاع أو استبدال خلال 14 يوم من الاستلام بشرط بقاء المنتج بحالته.</p></details></div>'+
       '</div></section>'+
       (rel.length?'<section class="sec"><div class="sec-head"><h3>من نفس القسم</h3></div><div class="grid">'+rel.map(card).join('')+'</div></section>':'')+'</div>';
@@ -98,25 +98,60 @@
     paintCats('');
   }
 
+  // المحافظات وشرائح الشحن — الأسعار مبدئية وتتعدل من لوحة التحكم بعد الربط
+  var GOVS=[
+    ['القاهرة','cairo'],['الجيزة','cairo'],
+    ['القليوبية','delta'],['الدقهلية','delta'],['الغربية','delta'],['المنوفية','delta'],['الشرقية','delta'],
+    ['دمياط','delta'],['كفر الشيخ','delta'],['البحيرة','delta'],['الإسماعيلية','delta'],['بورسعيد','delta'],
+    ['السويس','delta'],['الإسكندرية','delta'],
+    ['بني سويف','upper'],['الفيوم','upper'],['المنيا','upper'],['أسيوط','upper'],['سوهاج','upper'],
+    ['قنا','upper'],['الأقصر','upper'],['أسوان','upper'],
+    ['مطروح','far'],['شمال سيناء','far'],['جنوب سيناء','far'],['البحر الأحمر','far'],['الوادي الجديد','far']
+  ];
+  var ZONE={cairo:40,delta:55,upper:70,far:90};
+  window.__govZone=function(name){
+    for(var i=0;i<GOVS.length;i++){ if(GOVS[i][0]===name) return GOVS[i][1]; }
+    return null;
+  };
+  function govOptions(){
+    var out='<option value="">اختر المحافظة</option>';
+    for(var i=0;i<GOVS.length;i++){ out+='<option value="'+GOVS[i][0]+'">'+GOVS[i][0]+'</option>'; }
+    return out;
+  }
   function checkout(){
     var it=items(); if(!it.length) return cartView();
-    var sub=it.reduce(function(s,x){return s+x.p.price*x.q;},0), ship=sub>=500?0:45;
+    var sub=it.reduce(function(s,x){return s+x.p.price*x.q;},0);
+    var field='height:48px;border:1px solid #E3E5EA;border-radius:12px;padding:0 14px;font-family:inherit;font-size:14px;width:100%;background:#fff;color:#15171C';
+    var lab='display:block;font-size:12.5px;font-weight:600;color:#5B616E;margin:0 2px 7px';
     view.innerHTML='<section class="sec"><div class="wrap"><div class="sec-head"><h3>إتمام الطلب</h3><span class="mini">خطوة 1 من 2</span></div>'+
       '<div class="summary reveal" style="margin-top:0">'+
-      '<div class="srow total"><span>الإجمالي</span><span>'+money(sub+ship)+' ج.م</span></div>'+
-      '<div style="display:grid;gap:10px;margin-top:14px">'+
-      '<input placeholder="الاسم بالكامل" style="height:46px;border:1px solid #E7E8EC;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px">'+
-      '<input placeholder="رقم الموبايل" inputmode="tel" style="height:46px;border:1px solid #E7E8EC;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px">'+
-      '<input placeholder="العنوان بالتفصيل" style="height:46px;border:1px solid #E7E8EC;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px">'+
+      '<div class="srow"><span>المنتجات ('+it.reduce(function(s,x){return s+x.q;},0)+' قطعة)</span><span>'+money(sub)+' ج.م</span></div>'+
+      '<div class="srow" id="ship-row"><span>الشحن</span><span id="ship-val">'+(sub>=500?'مجاني':'يُحسب حسب المحافظة')+'</span></div>'+
+      '<div class="srow total" style="margin-top:8px;border-top:1px solid #E7E8EC;padding-top:12px"><span>الإجمالي</span><span id="grand">'+money(sub)+' ج.م</span></div>'+
+      '<div style="display:grid;gap:16px;margin-top:20px">'+
+      '<div><label style="'+lab+'">اسم العميل</label><input id="f-name" autocomplete="name" placeholder="الاسم ثلاثي" style="'+field+'"></div>'+
+      '<div><label style="'+lab+'">رقم الموبايل</label><input id="f-phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" style="'+field+'"></div>'+
+      '<div><label style="'+lab+'">المحافظة</label><select id="f-gov" onchange="window.__govChange()" style="'+field+'">'+govOptions()+'</select></div>'+
+      '<div><label style="'+lab+'">العنوان بالتفصيل</label><input id="f-addr" autocomplete="street-address" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" style="'+field+'"></div>'+
       '</div>'+
-      '<div style="display:flex;gap:10px;margin-top:14px"><button class="btn line" style="flex:1" onclick="window.__pay(\'instapay\')">إنستاباي</button><button class="btn line" style="flex:1" onclick="window.__pay(\'vodafone\')">فودافون كاش</button></div>'+
-      '<div class="pay-note">الشاشة دي تصميم مبدئي — الدفع والربط بالبرنامج في المرحلة الجاية.</div>'+
+      '<div style="display:flex;gap:10px;margin-top:20px"><button class="btn line" style="flex:1" onclick="window.__pay(\'instapay\')">إنستاباي</button><button class="btn line" style="flex:1" onclick="window.__pay(\'vodafone\')">فودافون كاش</button></div>'+
+      '<div class="pay-note">الدفع: إنستاباي أو فودافون كاش. بتحوّل المبلغ وتصوّر التحويل، والطلب بيتأكد بعد مراجعة التحويل.</div>'+
+      '<div class="pay-note" style="margin-top:8px">الشحن حسب المحافظة: القاهرة والجيزة 40 ج.م · الإسكندرية والدلتا 55 ج.م · الصعيد 70 ج.م · المحافظات الحدودية 90 ج.م — ومجاني لأي طلب فوق 500 ج.م.</div>'+
       '</div></div></section>';
+    window.__sub=sub;
     paintCats('');
   }
+  window.__govChange=function(){
+    var sel=document.getElementById('f-gov'); if(!sel) return;
+    var sub=window.__sub||0, zone=window.__govZone(sel.value), ship=0;
+    var sv=document.getElementById('ship-val'), gr=document.getElementById('grand');
+    if(!zone){ if(sv) sv.textContent=(sub>=500?'مجاني':'يُحسب حسب المحافظة'); ship=0; if(sub<500){ if(gr) gr.textContent=money(sub)+' ج.م'; return; } }
+    else { ship=(sub>=500?0:ZONE[zone]); if(sv) sv.textContent=(ship? money(ship)+' ج.م':'مجاني'); }
+    if(gr) gr.textContent=money(sub+ship)+' ج.م';
+  };
 
   function page(n){
-    var t={shipping:['الشحن والاستلام','توصيل لكل محافظات مصر خلال 2–4 أيام عمل. الشحن 45 ج.م، ومجاني للطلبات فوق 500 ج.م.'],
+    var t={shipping:['الشحن والاستلام','توصيل لكل محافظات مصر خلال 2–4 أيام عمل. الشحن بيتحدد حسب المحافظة وقت إتمام الطلب، ومجاني لأي طلب فوق 500 ج.م.'],
              returns:['الاسترجاع والاستبدال','استرجاع أو استبدال خلال 14 يوم من الاستلام بشرط بقاء المنتج بحالته.'],
              track:['تتبّع الطلب','بعد تأكيد الطلب هيوصلك رقم الطلب، وتقدر تتابع حالته برقم الطلب ورقم الموبايل.']}[n]||['صفحة','قيد الإنشاء'];
     view.innerHTML='<section class="sec"><div class="wrap"><div class="sec-head"><h3>'+t[0]+'</h3></div><p style="color:#6B7280;max-width:62ch">'+t[1]+'</p></div></section>';
