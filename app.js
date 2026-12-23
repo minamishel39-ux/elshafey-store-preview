@@ -80,7 +80,7 @@
   function cartView(){
     var it=items();
     if(!it.length){ view.innerHTML='<div class="wrap"><div class="empty"><h3>السلة فاضية</h3><p>لسه مفيش حاجة في السلة.</p><p><a class="btn" href="#/c/all">اتفرج على المنتجات</a></p></div></div>'; paintCats(''); return; }
-    var sub=it.reduce(function(s,x){return s+x.p.price*x.q;},0), ship=sub>=500?0:45;
+    var sub=it.reduce(function(s,x){return s+x.p.price*x.q;},0);
     view.innerHTML='<section class="sec"><div class="wrap"><div class="sec-head"><h3>سلة المشتريات</h3><span class="mini">'+it.length+' صنف</span></div>'+
       it.map(function(x){
         return '<div class="line-item reveal"><div class="th"><img src="'+x.p.img+'" alt=""></div>'+
@@ -90,8 +90,8 @@
           '<button onclick="window.__setQ(\''+x.p.id+'\',0)" style="background:none;border:0;color:#6B7280;font-size:12.5px;cursor:pointer;padding:0;margin-top:6px;font-family:inherit">حذف</button></div></div>';
       }).join('')+
       '<div class="summary"><div class="srow"><span>المجموع</span><span>'+money(sub)+' ج.م</span></div>'+
-      '<div class="srow"><span>الشحن</span><span>'+(ship?money(ship)+' ج.م':'مجاني')+'</span></div>'+
-      '<div class="srow total"><span>الإجمالي</span><span>'+money(sub+ship)+' ج.م</span></div>'+
+      '<div class="srow"><span>الشحن</span><span>'+(sub>=500?'مجاني':'يُحسب حسب المحافظة')+'</span></div>'+
+      '<div class="srow total"><span>الإجمالي</span><span>'+money(sub)+' ج.م</span></div>'+
       '<a class="btn" style="width:100%;margin-top:14px" href="#/checkout">إتمام الطلب</a>'+
       '<div class="pay-note">الدفع: إنستاباي أو فودافون كاش. بتحوّل المبلغ وتصوّر التحويل، والطلب بيتأكد بعد مراجعة التحويل.</div></div>'+
       '</div></section>';
